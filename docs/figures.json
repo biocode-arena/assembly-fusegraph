@@ -1,0 +1,26 @@
+{
+  "flow_has_accent_key": true,
+  "flow_stage_count": 12,
+  "flow_stage_titles": [
+    "Load sample reads",
+    "Reconcile mate overlaps",
+    "Correct weak bases",
+    "Compress homopolymers",
+    "Select supported k-mers",
+    "Build a de Bruijn graph",
+    "Prune by neighbor counts",
+    "Clip dead-end tips",
+    "Collapse bubbles",
+    "Walk unitigs",
+    "Spell and trim graph paths",
+    "Consolidate k assemblies"
+  ],
+  "tool": "FuseGraph",
+  "category": "assembly",
+  "ontology_task": "assembly",
+  "feed_date": "2026-11-11",
+  "ontology_row_count": 34,
+  "tool_method_count": 9,
+  "ontology_outside_count": 1,
+  "ontology_alt": "FuseGraph ranks 6 of 23 in assembly (Combined 92.5, SOTA baseline 84.6). It uses 9 ontology methods; 1 is outside the reference library (1 published in field)."
+}

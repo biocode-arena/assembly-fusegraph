@@ -1,0 +1,858 @@
+{
+  "schema_version": "toolrepo-flow/1",
+  "tool": "FuseGraph",
+  "category": "assembly",
+  "source": {
+    "files": [
+      "assembler.cpp",
+      "build.sh",
+      "driver.py",
+      "fuse.cpp",
+      "preprocess.cpp",
+      "run.sh"
+    ]
+  },
+  "author": {
+    "model": "gpt-6-astra",
+    "date": "2026-11-12"
+  },
+  "inputs": [
+    {
+      "id": "manifest",
+      "label": "Read manifest",
+      "format": "TSV: FASTQ paths",
+      "read": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "contigs",
+      "label": "Contigs",
+      "format": "FASTA, ≥500 bp"
+    }
+  ],
+  "stages": [
+    {
+      "id": "load",
+      "title": "Load sample reads",
+      "detail": "Read each TSV sample's FASTQ files; trim unpaired Illumina tails below Q10 while length exceeds 40 bp.",
+      "methods": [],
+      "condition": null,
+      "drops": "unpaired reads under 31 bp",
+      "reads": [
+        "manifest"
+      ],
+      "evidence": [
+        {
+          "file": "run.sh",
+          "lines": [
+            7,
+            7
+          ],
+          "snippet": "exec python3 \"$ROOT/driver.py\" \"$@\""
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            11,
+            11
+          ],
+          "snippet": "rows=list(csv.DictReader(manifest.open(),delimiter='\\t'))"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            15,
+            15
+          ],
+          "snippet": "for si,row in enumerate(rows):"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            19,
+            19
+          ],
+          "snippet": "files=[manifest.parent/fn for fn in row['files'].split(',')]"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "op=gzip.open if str(path).endswith('.gz') else open"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            26,
+            26
+          ],
+          "snippet": "seq=f.readline().strip().upper(); f.readline(); qual=f.readline().strip()"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            45,
+            45
+          ],
+          "snippet": "while end>40 and qual[end-1]<43: end-=1"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            47,
+            47
+          ],
+          "snippet": "if len(seq)<31: continue"
+        }
+      ]
+    },
+    {
+      "id": "mates",
+      "title": "Reconcile mate overlaps",
+      "detail": "Use 12-base seeds for ≥35 bp mate overlaps; reconcile bases at ΔQ≥5, trim tails and mark Q<20.",
+      "methods": [],
+      "condition": "If paired Illumina",
+      "drops": "paired reads under 31 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            29,
+            29
+          ],
+          "snippet": "if tech=='illumina' and len(files)==2 and os.environ.get('ASM_PAIR','1')=='1':"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            18,
+            18
+          ],
+          "snippet": "for(int p=0;p+12<=n;p+=20)"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            18,
+            18
+          ],
+          "snippet": "if(d>=-40&&min(n,d+m)-max(0,d)>=35)candidates.push_back(d);"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            20,
+            20
+          ],
+          "snippet": "if(mis>max(2,(int)(len*.075)))continue;int score=len*3-mis*9;"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "if(best>70&&best-second>=18)"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "else if(qa>=qb+5&&x!='N'){rb[k]=x;rq[k]=a.q[j];bc++;}"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            13,
+            13
+          ],
+          "snippet": "while(n>40&&r.q[n-1]<43)n--;"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            13,
+            13
+          ],
+          "snippet": "if(r.q[i]<33+(getenv(\"ASM_Q\")?atoi(getenv(\"ASM_Q\")):20)&&r.s[i]!='N')r.s[i]+=32;"
+        },
+        {
+          "file": "preprocess.cpp",
+          "lines": [
+            27,
+            27
+          ],
+          "snippet": "if(r->s.size()>=31)"
+        }
+      ]
+    },
+    {
+      "id": "correct",
+      "title": "Correct weak bases",
+      "detail": "Extend solid 21-mer anchors (count ≥2) both ways; score up to 7 k-mers per substitution and clip ends.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/kmer_spectrum_correction"
+      ],
+      "condition": "If Illumina",
+      "drops": "anchorless or overedited reads",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            63,
+            63
+          ],
+          "snippet": "correction=tech=='illumina' and os.environ.get('ASM_CORRECT','1')=='1'"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            184,
+            184
+          ],
+          "snippet": "K=21;MASK=((Kmer)1<<(2*K))-1;MINCOUNT=2;countFile(input,threads);correctFile(input,corrected,threads);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            160,
+            160
+          ],
+          "snippet": "if(sp[j]>=2){run++;if(run>bl){bl=run;bs=j-run+1;}}else run=0;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            161,
+            161
+          ],
+          "snippet": "if(bs<0){seq.clear();bdrop++;continue;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            165,
+            165
+          ],
+          "snippet": "for(int j=i+1;j<min((int)str.size(),i+7);j++)"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            168,
+            168
+          ],
+          "snippet": "bestn>=min(2,(int)str.size()-i)&&bestsc>origsc+3&&(second<0||bestsc>second+3)"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            172,
+            172
+          ],
+          "snippet": "extend(seq,anchorEnd);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            172,
+            172
+          ],
+          "snippet": "extend(rev,n-bs);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            173,
+            173
+          ],
+          "snippet": "if(ed>max(6,n/12)){seq.clear();bdrop++;continue;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            175,
+            175
+          ],
+          "snippet": "if(first>=0&&last-first>=31)seq=seq.substr(first,last-first);"
+        }
+      ]
+    },
+    {
+      "id": "compress",
+      "title": "Compress homopolymers",
+      "detail": "Collapse adjacent equal non-N bases; retain each k-mer's central run length for path expansion.",
+      "methods": [
+        "read_error_handling/error_mode_avoidance/homopolymer_compression"
+      ],
+      "condition": "If ONT",
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            16,
+            16
+          ],
+          "snippet": "tech=row['tech'].strip().lower(); hp=tech=='ont'"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            130,
+            130
+          ],
+          "snippet": "if(!hs.empty()&&c==hs.back()&&c!='N'){if(runs.back()<65535)runs.back()++;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            130,
+            130
+          ],
+          "snippet": "(uint16_t)(HPC?runs[j-K/2]:(badQuality==0))"
+        }
+      ]
+    },
+    {
+      "id": "filter",
+      "title": "Select supported k-mers",
+      "detail": "ONT/HiFi: Bloom repeated-hit gate; Illumina: retain singletons only with an all-uppercase occurrence.",
+      "methods": [
+        "read_error_handling/kmer_based_correction/solid_kmer_filtering"
+      ],
+      "condition": null,
+      "drops": "untrusted singleton k-mers",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            54,
+            54
+          ],
+          "snippet": "minimum=os.environ.get('ASM_MIN','1' if tech=='illumina' else '2')"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            52,
+            52
+          ],
+          "snippet": "bool old=(v&bits)==bits;v|=bits;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            133,
+            133
+          ],
+          "snippet": "if(MINCOUNT==1||bloom[s].seen(h))t.add(r.key,r.run,r.obs);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            130,
+            130
+          ],
+          "snippet": "badQuality+=(seq[j]>='a'&&seq[j]<='t');"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            130,
+            130
+          ],
+          "snippet": "(uint16_t)(HPC?runs[j-K/2]:(badQuality==0))"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            186,
+            186
+          ],
+          "snippet": "if(t.cnt[i]==1&&!t.run[i]){t.cnt[i]=0;removed++;}"
+        }
+      ]
+    },
+    {
+      "id": "graph",
+      "title": "Build a de Bruijn graph",
+      "detail": "Link canonical k-mers at exact k−1 overlaps only when both endpoints record reciprocal read adjacency.",
+      "methods": [
+        "graph_model/de_bruijn_graph/single_k_de_bruijn"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            68,
+            68
+          ],
+          "snippet": "native(31,packed,p31,correction)"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            71,
+            71
+          ],
+          "snippet": "source=corrected if corrected.exists() else packed"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            73,
+            73
+          ],
+          "snippet": "native(63,source,p63)"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            57,
+            57
+          ],
+          "snippet": "Kmer key=min(x,rc(x));sh=hashKey(key)&(NS-1);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            64,
+            64
+          ],
+          "snippet": "return node(((a.x<<2)|b)&MASK);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "restoreObserved(input,threads);edges(threads);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            78,
+            78
+          ],
+          "snippet": "if(alive(v)&&(!observed||((t.obs[p]&(1<<b))&&(tab[v.sh].obs[v.p]&recip))))e|=1<<b;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            80,
+            80
+          ],
+          "snippet": "if(alive(v)&&(!observed||((t.obs[p]&(1<<(4+b)))&&(tab[v.sh].obs[v.p]&recip))))e|=1<<(b+4);"
+        }
+      ]
+    },
+    {
+      "id": "prune",
+      "title": "Prune by neighbor counts",
+      "detail": "Delete vertices if the strongest neighbor count exceeds max(3, r×count); r=5 for ONT, else 2.5.",
+      "methods": [
+        "graph_simplification/coverage_guided_pruning/local_relative_coverage_pruning"
+      ],
+      "condition": null,
+      "drops": "low-count graph vertices",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            103,
+            103
+          ],
+          "snippet": "if(best>max(3.,t.cnt[p]*ratio)){t.used[p]=1;removed++;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            105,
+            105
+          ],
+          "snippet": "if(t.used[p]){t.cnt[p]=0;t.edge[p]=0;t.used[p]=0;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "frequencyClip(getenv(\"ASM_CLIP\")?atof(getenv(\"ASM_CLIP\")):(HPC?5.:2.5),threads)"
+        }
+      ]
+    },
+    {
+      "id": "tips",
+      "title": "Clip dead-end tips",
+      "detail": "Up to 5 tip/bubble rounds: tips <180 (Illumina) or <3k nodes; remove if <k, mean ≤1.5 or <0.6× rival.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/tip_removal"
+      ],
+      "condition": null,
+      "drops": "qualifying dead-end tip vertices",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "for(int round=0;round<5;round++)"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "tips(MINCOUNT==1?180:K*3,true),b=bubbles(K*3,HPC?1.3:1.7);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "if(!a&&!b)break;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            86,
+            86
+          ],
+          "snippet": "if(path.empty()||path.size()>=(size_t)maxlen||deg(inmask(v))<=1)continue;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            88,
+            88
+          ],
+          "snippet": "cov<best*.6||path.size()<(size_t)K||cov<=1.5"
+        }
+      ]
+    },
+    {
+      "id": "bubbles",
+      "title": "Collapse bubbles",
+      "detail": "Delete the lower-count arm (<3k) at ratios ≥1.3 (ONT) or ≥1.7, or when arms differ by ≤3 edits.",
+      "methods": [
+        "graph_simplification/dead_end_and_bubble_removal/bubble_removal"
+      ],
+      "condition": null,
+      "drops": "lower-count bubble-arm vertices",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            98,
+            98
+          ],
+          "snippet": "same(paths[i].end,paths[j].end)&&!paths[i].n.empty()&&!paths[j].n.empty()"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            98,
+            98
+          ],
+          "snippet": "lo.cov*ratio<=hi.cov"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            98,
+            98
+          ],
+          "snippet": "(!getenv(\"ASM_BALANCED\")||string(getenv(\"ASM_BALANCED\"))!=\"0\")&&closeSequences(lo.n,hi.n,lo.end)"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            94,
+            94
+          ],
+          "snippet": "return prev.back()<=3;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            188,
+            188
+          ],
+          "snippet": "b=bubbles(K*3,HPC?1.3:1.7);"
+        }
+      ]
+    },
+    {
+      "id": "unitigs",
+      "title": "Walk unitigs",
+      "detail": "Follow unused edges through degree-(1,1) vertices; stop at branches, used edges or a return to start.",
+      "methods": [
+        "repeat_and_path_resolution/path_selection/unitig_extraction"
+      ],
+      "condition": null,
+      "drops": null,
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "if(deg(inmask(v))!=1||deg(outmask(v))!=1)break;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "if(used(v,b))break;if(++lim>10000000)break;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            118,
+            118
+          ],
+          "snippet": "if(deg(inmask(a))==1&&deg(outmask(a))==1)continue;"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            119,
+            119
+          ],
+          "snippet": "if((om&(1<<b))&&!used(a,b))walk(a,b);"
+        }
+      ]
+    },
+    {
+      "id": "spell",
+      "title": "Spell and trim graph paths",
+      "detail": "Trim cycle overlap; ONT: expand rounded mean runs to 1–30 bp; retain sequences ≥500 bp.",
+      "methods": [
+        "repeat_and_path_resolution/structure_detection/circular_contig_detection"
+      ],
+      "condition": null,
+      "drops": "paths shorter than 500 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            115,
+            115
+          ],
+          "snippet": "if(same(v,a)&&deg(inmask(a))==1&&deg(outmask(a))==1){circular=true;break;}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            116,
+            116
+          ],
+          "snippet": "if(circular){if(HPC)ns.pop_back();else seq.resize(seq.size()-K);}"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            117,
+            117
+          ],
+          "snippet": "int l=max(1,min(30,(int)floor((double)t.run[u.p]/t.cnt[u.p]+.5)));"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            117,
+            117
+          ],
+          "snippet": "expanded.append(l,seq[j+K/2]);"
+        },
+        {
+          "file": "assembler.cpp",
+          "lines": [
+            117,
+            117
+          ],
+          "snippet": "if(seq.size()>=500)out.push_back({move(seq),cv});"
+        }
+      ]
+    },
+    {
+      "id": "fuse",
+      "title": "Consolidate k assemblies",
+      "detail": "Keep assembly with more bases; use 23-mers to add ≥500 bp uncovered spans from contigs with mean count ≥3.",
+      "methods": [],
+      "condition": null,
+      "drops": "secondary count <3; gaps <500 bp",
+      "reads": [],
+      "evidence": [
+        {
+          "file": "driver.py",
+          "lines": [
+            76,
+            76
+          ],
+          "snippet": "subprocess.run([str(root/'fuse'),str(product),*map(str,paths)],check=True)"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            29,
+            29
+          ],
+          "snippet": "if(totals[a]>totals[primary])primary=a;"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            21,
+            21
+          ],
+          "snippet": "const int K=23;const uint64_t MASK=(1ULL<<(2*K))-1;"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            31,
+            31
+          ],
+          "snippet": "double mincov=getenv(\"FUSE_COV\")?atof(getenv(\"FUSE_COV\")):3.;"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            33,
+            33
+          ],
+          "snippet": "if(c.source==primary){emit(c.s);continue;}if(c.cov<mincov)continue;"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            24,
+            24
+          ],
+          "snippet": "if(i>0&&j<cov.size()&&j-i<=100)fill(cov.begin()+i,cov.begin()+j,1);"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            25,
+            25
+          ],
+          "snippet": "if(j-i<64)fill(cov.begin()+i,cov.begin()+j,0);"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            33,
+            33
+          ],
+          "snippet": "if(j-i>=500)emit(c.s.substr(i,j-i));"
+        },
+        {
+          "file": "fuse.cpp",
+          "lines": [
+            32,
+            32
+          ],
+          "snippet": "addseq(idx,seq);"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            82,
+            82
+          ],
+          "snippet": "with output.open('w') as out:"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            85,
+            85
+          ],
+          "snippet": "if line.startswith('>'): line='>sample'+str(si)+'_'+line[1:]"
+        },
+        {
+          "file": "driver.py",
+          "lines": [
+            86,
+            86
+          ],
+          "snippet": "out.write(line)"
+        }
+      ]
+    }
+  ],
+  "rows": [
+    [
+      "load"
+    ],
+    [
+      "mates"
+    ],
+    [
+      "correct"
+    ],
+    [
+      "compress"
+    ],
+    [
+      "filter"
+    ],
+    [
+      "graph"
+    ],
+    [
+      "prune"
+    ],
+    [
+      "tips"
+    ],
+    [
+      "bubbles"
+    ],
+    [
+      "unitigs"
+    ],
+    [
+      "spell"
+    ],
+    [
+      "fuse"
+    ]
+  ],
+  "loops": [
+    {
+      "first_row": 3,
+      "last_row": 10,
+      "label": "Per sample: k=31, then k=63"
+    }
+  ],
+  "bypass": []
+}

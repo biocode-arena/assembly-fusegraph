@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1732" viewBox="0 0 480 1732" font-family="Inter, -apple-system, BlinkMacSystemFont, &#x27;Segoe UI&#x27;, Roboto, &#x27;Helvetica Neue&#x27;, Arial, &#x27;Liberation Sans&#x27;, sans-serif" role="img" aria-labelledby="figure-title figure-description">
+<title id="figure-title">How FuseGraph works</title>
+<desc id="figure-description">FuseGraph, assembly: 12 stages of the default run, with code evidence.</desc>
+<rect x="0.5" y="0.5" width="479" height="1731" fill="#ffffff" stroke="#d5dde1" rx="8"/>
+<text x="16" y="29.4" font-size="15" fill="#202c3a" font-weight="600">FuseGraph</text>
+<text x="16" y="49.32" font-size="12" fill="#56657a">assembly · default run as benchmarked</text>
+<defs><marker id="arrow" markerWidth="7" markerHeight="6" refX="7" refY="3" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L7,3 L0,6 Z" fill="#56657a"/></marker></defs>
+<rect x="8" y="504" width="464" height="1006" fill="#edf2f3" rx="6" data-loop="0"/>
+<path d="M240,222 V246" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,353 V377" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,484 V532" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,621 V645" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,752 V776" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,865 V889" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,996 V1020" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1127 V1151" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1258 V1282" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1371 V1395" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1502 V1534" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,1620 V1644" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)"/>
+<path d="M240,112 V136" fill="none" stroke="#56657a" stroke-width="1.5" marker-end="url(#arrow)" data-first-input="manifest"/>
+<rect x="34" y="510" width="166.219" height="16" fill="#edf2f3"/>
+<path d="M27,515 A6,6 0 1,0 28,520 M27,515 l-4,-1 m4,1 l-1,4" fill="none" stroke="#56657a" stroke-width="1.2"/>
+<text x="36" y="521.96" font-size="11" fill="#56657a">Per sample: k=31, then k=63</text>
+<g data-stage="load">
+<rect x="16" y="136" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="157.04" font-size="14" fill="#202c3a" font-weight="600">Load sample reads</text>
+<text x="28" y="177.32" font-size="12" fill="#56657a">Read each TSV sample&#x27;s FASTQ files; trim unpaired Illumina tails</text>
+<text x="28" y="192.32" font-size="12" fill="#56657a">below Q10 while length exceeds 40 bp.</text>
+<text x="28" y="206.96" font-size="11" fill="#56657a">Drops: unpaired reads under 31 bp</text>
+</g>
+<g data-stage="mates">
+<rect x="16" y="246" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="265.96" font-size="11" fill="#56657a" font-weight="600">If paired Illumina</text>
+<text x="28" y="288.04" font-size="14" fill="#202c3a" font-weight="600">Reconcile mate overlaps</text>
+<text x="28" y="308.32" font-size="12" fill="#56657a">Use 12-base seeds for ≥35 bp mate overlaps; reconcile bases at</text>
+<text x="28" y="323.32" font-size="12" fill="#56657a">ΔQ≥5, trim tails and mark Q&lt;20.</text>
+<text x="28" y="337.96" font-size="11" fill="#56657a">Drops: paired reads under 31 bp</text>
+</g>
+<g data-stage="correct">
+<rect x="16" y="377" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="396.96" font-size="11" fill="#56657a" font-weight="600">Read error handling · If Illumina</text>
+<text x="28" y="419.04" font-size="14" fill="#202c3a" font-weight="600">Correct weak bases</text>
+<text x="28" y="439.32" font-size="12" fill="#56657a">Extend solid 21-mer anchors (count ≥2) both ways; score up to 7</text>
+<text x="28" y="454.32" font-size="12" fill="#56657a">k-mers per substitution and clip ends.</text>
+<text x="28" y="468.96" font-size="11" fill="#56657a">Drops: anchorless or overedited reads</text>
+</g>
+<g data-stage="compress">
+<rect x="16" y="532" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6" stroke-dasharray="4 3"/>
+<text x="28" y="551.96" font-size="11" fill="#56657a" font-weight="600">Read error handling · If ONT</text>
+<text x="28" y="574.04" font-size="14" fill="#202c3a" font-weight="600">Compress homopolymers</text>
+<text x="28" y="594.32" font-size="12" fill="#56657a">Collapse adjacent equal non-N bases; retain each k-mer&#x27;s central run</text>
+<text x="28" y="609.32" font-size="12" fill="#56657a">length for path expansion.</text>
+</g>
+<g data-stage="filter">
+<rect x="16" y="645" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="664.96" font-size="11" fill="#56657a" font-weight="600">Read error handling</text>
+<text x="28" y="687.04" font-size="14" fill="#202c3a" font-weight="600">Select supported k-mers</text>
+<text x="28" y="707.32" font-size="12" fill="#56657a">ONT/HiFi: Bloom repeated-hit gate; Illumina: retain singletons only</text>
+<text x="28" y="722.32" font-size="12" fill="#56657a">with an all-uppercase occurrence.</text>
+<text x="28" y="736.96" font-size="11" fill="#56657a">Drops: untrusted singleton k-mers</text>
+</g>
+<g data-stage="graph">
+<rect x="16" y="776" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<rect x="28" y="788" width="8" height="8" transform="rotate(45 32 792)" fill="#D55E00"/>
+<text x="40" y="795.96" font-size="11" fill="#56657a" font-weight="600">Graph model</text>
+<text x="28" y="818.04" font-size="14" fill="#202c3a" font-weight="600">Build a de Bruijn graph</text>
+<text x="28" y="838.32" font-size="12" fill="#56657a">Link canonical k-mers at exact k−1 overlaps only when both</text>
+<text x="28" y="853.32" font-size="12" fill="#56657a">endpoints record reciprocal read adjacency.</text>
+</g>
+<g data-stage="prune">
+<rect x="16" y="889" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="908.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
+<text x="28" y="931.04" font-size="14" fill="#202c3a" font-weight="600">Prune by neighbor counts</text>
+<text x="28" y="951.32" font-size="12" fill="#56657a">Delete vertices if the strongest neighbor count exceeds max(3,</text>
+<text x="28" y="966.32" font-size="12" fill="#56657a">r×count); r=5 for ONT, else 2.5.</text>
+<text x="28" y="980.96" font-size="11" fill="#56657a">Drops: low-count graph vertices</text>
+</g>
+<g data-stage="tips">
+<rect x="16" y="1020" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1039.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
+<text x="28" y="1062.04" font-size="14" fill="#202c3a" font-weight="600">Clip dead-end tips</text>
+<text x="28" y="1082.32" font-size="12" fill="#56657a">Up to 5 tip/bubble rounds: tips &lt;180 (Illumina) or &lt;3k nodes; remove if</text>
+<text x="28" y="1097.32" font-size="12" fill="#56657a">&lt;k, mean ≤1.5 or &lt;0.6× rival.</text>
+<text x="28" y="1111.96" font-size="11" fill="#56657a">Drops: qualifying dead-end tip vertices</text>
+</g>
+<g data-stage="bubbles">
+<rect x="16" y="1151" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1170.96" font-size="11" fill="#56657a" font-weight="600">Graph simplification</text>
+<text x="28" y="1193.04" font-size="14" fill="#202c3a" font-weight="600">Collapse bubbles</text>
+<text x="28" y="1213.32" font-size="12" fill="#56657a">Delete the lower-count arm (&lt;3k) at ratios ≥1.3 (ONT) or ≥1.7, or</text>
+<text x="28" y="1228.32" font-size="12" fill="#56657a">when arms differ by ≤3 edits.</text>
+<text x="28" y="1242.96" font-size="11" fill="#56657a">Drops: lower-count bubble-arm vertices</text>
+</g>
+<g data-stage="unitigs">
+<rect x="16" y="1282" width="448" height="89" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1301.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
+<text x="28" y="1324.04" font-size="14" fill="#202c3a" font-weight="600">Walk unitigs</text>
+<text x="28" y="1344.32" font-size="12" fill="#56657a">Follow unused edges through degree-(1,1) vertices; stop at branches,</text>
+<text x="28" y="1359.32" font-size="12" fill="#56657a">used edges or a return to start.</text>
+</g>
+<g data-stage="spell">
+<rect x="16" y="1395" width="448" height="107" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1414.96" font-size="11" fill="#56657a" font-weight="600">Repeat and path resolution</text>
+<text x="28" y="1437.04" font-size="14" fill="#202c3a" font-weight="600">Spell and trim graph paths</text>
+<text x="28" y="1457.32" font-size="12" fill="#56657a">Trim cycle overlap; ONT: expand rounded mean runs to 1–30 bp;</text>
+<text x="28" y="1472.32" font-size="12" fill="#56657a">retain sequences ≥500 bp.</text>
+<text x="28" y="1486.96" font-size="11" fill="#56657a">Drops: paths shorter than 500 bp</text>
+</g>
+<g data-stage="fuse">
+<rect x="16" y="1534" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
+<text x="28" y="1555.04" font-size="14" fill="#202c3a" font-weight="600">Consolidate k assemblies</text>
+<text x="28" y="1575.32" font-size="12" fill="#56657a">Keep assembly with more bases; use 23-mers to add ≥500 bp</text>
+<text x="28" y="1590.32" font-size="12" fill="#56657a">uncovered spans from contigs with mean count ≥3.</text>
+<text x="28" y="1604.96" font-size="11" fill="#56657a">Drops: secondary count &lt;3; gaps &lt;500 bp</text>
+</g>
+<g data-input="manifest">
+<rect x="16" y="64" width="448" height="48" fill="#edf2f3" rx="6"/>
+<text x="240" y="84.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Read manifest</text>
+<text x="240" y="101.96" font-size="11" fill="#56657a" text-anchor="middle">TSV: FASTQ paths</text>
+</g>
+<g>
+<rect x="16" y="1644" width="448" height="48" fill="none" rx="6" stroke="#202c3a" stroke-width="1.5"/>
+<text x="240" y="1664.68" font-size="13" fill="#202c3a" font-weight="600" text-anchor="middle">Contigs</text>
+<text x="240" y="1681.96" font-size="11" fill="#56657a" text-anchor="middle">FASTA, ≥500 bp</text>
+</g>
+<rect x="16" y="1710" width="8" height="8" transform="rotate(45 20 1714)" fill="#D55E00"/>
+<text x="30" y="1717.96" font-size="11" fill="#56657a">step uses a method outside the reference library (figure 2)</text>
+</svg>
