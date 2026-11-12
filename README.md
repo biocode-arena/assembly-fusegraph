@@ -18,19 +18,16 @@ Rank 6 of 23 in the assembly Software Ranking, feed of 2026-11-11.
 
 ## How it works
 
-![FuseGraph, assembly, 12 stages: Load sample reads; Reconcile mate overlaps; Correct weak bases; Compress homopolymers; Select supported k-mers; Build a de Bruijn graph; Prune by neighbor counts; Clip dead-end tips; Collapse bubbles; Walk unitigs; Spell and trim graph paths; Consolidate k assemblies](docs/flow.svg)
+![FuseGraph, assembly, 12 stages: Load sample reads; Reconcile mate overlaps; Correct weak bases; Compress homopolymers; Select supported k-mers; Build a de Bruijn graph; Prune by neighbor counts; Clip dead-end tips; Collapse bubbles; Walk unitigs; Spell and trim graph paths; Combine assemblies across k](docs/flow.svg)
 
 *Figure 1. How FuseGraph works. Steps of the default run in the benchmark, summarised by an LLM from the benchmarked source, each anchored to code lines. Tags name the ontology slot. ◆ step uses a method outside the reference library (figure 2).*
 
-A Python driver reads each manifest row, trims low-quality Illumina tails, and packs the reads.
-For Illumina pairs, a C++ step finds mate overlaps of at least 35 bases from 12-base seeds, allows up to 7.5% mismatches, and merges base calls by quality.
-A first k=21 spectrum corrects Illumina substitutions.
-The graph engine counts canonical k-mers in 64 hash shards and keeps only transitions seen in reads.
-For long reads, a Bloom filter nominates repeated k-mers, with possible false positives.
-ONT reads are collapsed to homopolymer runs and expanded again with mean run lengths.
-The engine clips nodes beside much higher counts, removes tips, collapses bubbles, and writes unbranched paths of at least 500 bases.
-It runs at k=31 and k=63.
-The fuse step keeps the graph with more sequence and adds stretches of the other graph, at least 500 bases long, that a 23-mer index shows as uncovered.
+- Trims low-quality Illumina tails before packing reads
+- Merges Illumina mates with overlaps of at least 35 bases from 12-base seeds, allowing up to 7.5% mismatches
+- Corrects Illumina substitutions using a first k=21 spectrum
+- Represents ONT homopolymers as collapsed runs during assembly and as mean run lengths during expansion
+- Cleans k=31 and k=63 graphs by clipping nodes beside much higher k-mer counts, removing tips and collapsing bubbles
+- Keeps the graph with more sequence, adding uncovered stretches of at least 500 bases from the other via a 23-mer index
 
 ## Design compared with established tools
 

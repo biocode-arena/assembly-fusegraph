@@ -703,7 +703,7 @@
     },
     {
       "id": "fuse",
-      "title": "Consolidate k assemblies",
+      "title": "Combine assemblies across k",
       "detail": "Keep assembly with more bases; use 23-mers to add ≥500 bp uncovered spans from contigs with mean count ≥3.",
       "methods": [],
       "condition": null,

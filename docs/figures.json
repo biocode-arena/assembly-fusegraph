@@ -13,7 +13,7 @@
     "Collapse bubbles",
     "Walk unitigs",
     "Spell and trim graph paths",
-    "Consolidate k assemblies"
+    "Combine assemblies across k"
   ],
   "tool": "FuseGraph",
   "category": "assembly",

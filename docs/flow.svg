@@ -109,7 +109,7 @@
 </g>
 <g data-stage="fuse">
 <rect x="16" y="1534" width="448" height="86" fill="#ffffff" stroke="#c3ccd2" rx="6"/>
-<text x="28" y="1555.04" font-size="14" fill="#202c3a" font-weight="600">Consolidate k assemblies</text>
+<text x="28" y="1555.04" font-size="14" fill="#202c3a" font-weight="600">Combine assemblies across k</text>
 <text x="28" y="1575.32" font-size="12" fill="#56657a">Keep assembly with more bases; use 23-mers to add ≥500 bp</text>
 <text x="28" y="1590.32" font-size="12" fill="#56657a">uncovered spans from contigs with mean count ≥3.</text>
 <text x="28" y="1604.96" font-size="11" fill="#56657a">Drops: secondary count &lt;3; gaps &lt;500 bp</text>
